@@ -8,4 +8,7 @@
 ^cran-comments\.md$
 ^codecov\.yml$
 ^\.github$
-^\\.DS_Store$$
+^doc$
+^Meta$
+^\.DS_Store$
+^CRAN-SUBMISSION$
