@@ -294,22 +294,24 @@ function.
 the same schema as the public **Curated Sorghum Pangenome-Scale Variant
 Resource**.
 
-\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-\
-`# 1. Point the package to your custom API endpoint`\
-[`set_api_url`](https://awkena.github.io/panGenomeBreedr/reference/set_api_url.md)`(``"https://your-server.example.org"``)`\
-`#> panGenomeBreedr API endpoint successfully set to: https://your-server.example.org`\
-\
-`# 2. Query your private database exactly as you normally would`\
-`test_gt_private`` ``<-`` `[`fetch_table_region`](https://awkena.github.io/panGenomeBreedr/reference/fetch_table_region.md)`(`\
-`  table_name ``=`` ``"genotypes"``,`\
-`  chrom ``=`` ``"Chr05"``,`\
-`  start ``=`` ``75104537``,`\
-`  end ``=`` ``75106403``,`\
-`  connect_db_mode ``=`` ``'online'`\
-\
-`)`
+``` r
+
+library(panGenomeBreedr)
+
+# 1. Point the package to your custom API endpoint
+set_api_url("https://your-server.example.org")
+#> panGenomeBreedr API endpoint successfully set to: https://your-server.example.org
+
+# 2. Query your private database exactly as you normally would
+test_gt_private <- fetch_table_region(
+  table_name = "genotypes",
+  chrom = "Chr05",
+  start = 75104537,
+  end = 75106403,
+  connect_db_mode = 'online'
+
+)
+```
 
 ### Visualizing Variant Hotspots and Gene Models with panGB
 
@@ -582,26 +584,28 @@ function is shown in the code snippet below:
 
 Table 6: Filtered variants from the local database. {.table}
 
-\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-\
-`# Locate the package example database folder`\
-`mini_folder`` ``<-`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata"``, ``"pangenome_scale_db"``, `\
-`                           package ``=`` ``"panGenomeBreedr"``, `\
-`                           mustWork ``=`` ``TRUE``)`\
-`                           `\
-`# Establish a virtual connection to the offline database engine`\
-`con_demo`` ``<-`` `[`connect_local_db`](https://awkena.github.io/panGenomeBreedr/reference/connect_local_db.md)`(``folder_path ``=`` ``mini_folder``)`\
-`#> Successfully connected to the local offline database! Pangenome-scale database  mounted safely.`\
-\
-`# Get genotype data for HIGH impact variants that passed allele filter`\
-`geno_high_filtered`` ``<-`` `[`fetch_genotypes_by_id`](https://awkena.github.io/panGenomeBreedr/reference/fetch_genotypes_by_id.md)`(``con ``=`` ``con_demo``,`\
-`                                      variant_ids ``=`` ``geno_high_filtered``$``variant_id``,`\
-`                                      meta_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"chrom"``, ``"pos"``, ``"ref"``, ``"alt"``, ``"variant_type"``)``)`\
-\
-`# Cleanly close the connection and release memory allocations`\
-[`disconnect_local_db`](https://awkena.github.io/panGenomeBreedr/reference/disconnect_local_db.md)`(``con_demo``)`\
-`#> Successfully disconnected from the local database. Memory cleared.`
+``` r
+
+library(panGenomeBreedr)
+
+# Locate the package example database folder
+mini_folder <- system.file("extdata", "pangenome_scale_db", 
+                           package = "panGenomeBreedr", 
+                           mustWork = TRUE)
+                           
+# Establish a virtual connection to the offline database engine
+con_demo <- connect_local_db(folder_path = mini_folder)
+#> Successfully connected to the local offline database! Pangenome-scale database  mounted safely.
+
+# Get genotype data for HIGH impact variants that passed allele filter
+geno_high_filtered <- fetch_genotypes_by_id(con = con_demo,
+                                      variant_ids = geno_high_filtered$variant_id,
+                                      meta_data = c("chrom", "pos", "ref", "alt", "variant_type"))
+
+# Cleanly close the connection and release memory allocations
+disconnect_local_db(con_demo)
+#> Successfully disconnected from the local database. Memory cleared.
+```
 
 ### Evaluating Linkage Disequilibrium for Marker Design
 
@@ -658,19 +662,21 @@ highly intuitive to spot tightly linked variant clusters.
 exhibiting very strong, but realistic, linkage into our output
 haploblock table.
 
-\
-`# Visualize the LD and extract haploblock tables`\
-`ld_haplo_plot`` ``<-`` `[`plot_ld_geodesic`](https://awkena.github.io/panGenomeBreedr/reference/plot_ld_geodesic.md)`(`\
-`  ld_df ``=`` ``ld_result``,`\
-`  query_db_geno ``=`` ``gt_region``,`\
-`  query_db_annot ``=`` ``annota_region``,`\
-`  threshold ``=`` ``0.95``, ``# Minimum R² to draw an arc`\
-`  block_threshold ``=`` ``0.95``, ``# Minimum R² to define a haploblock in the table`\
-`  target_variant_ids ``=`` ``geno_high_filtered``$``variant_id`\
-`)`\
-\
-`# Render the plot`\
-`ld_haplo_plot``$``plot`
+``` r
+
+# Visualize the LD and extract haploblock tables
+ld_haplo_plot <- plot_ld_geodesic(
+  ld_df = ld_result,
+  query_db_geno = gt_region,
+  query_db_annot = annota_region,
+  threshold = 0.95, # Minimum R² to draw an arc
+  block_threshold = 0.95, # Minimum R² to define a haploblock in the table
+  target_variant_ids = geno_high_filtered$variant_id
+)
+
+# Render the plot
+ld_haplo_plot$plot
+```
 
 ![Fig. 2. Geodesic LD landscape around the filtered HIGH impact
 variants. Arcs join variant pairs with R² ≥
@@ -923,6 +929,10 @@ Table 11: Top-ranked PCIL positive (carrier) lines per target region.
 `positive_plots`` ``<-`` `[`plot_pcil_positive`](https://awkena.github.io/panGenomeBreedr/reference/plot_pcil_positive.md)`(``pcil_positive_result ``=`` ``pcil_pos_pcv``)`\
 [`print`](https://rdrr.io/r/base/print.html)`(``positive_plots``[[``"SNP_Chr03_79037855"``]``]``)`
 
+positive_plots <- plot_pcil_positive(pcil_positive_result = pcil_pos_pcv)
+print(positive_plots[["SNP_Chr03_79037855"]])
+```
+
 ![Fig. 3. Introgression blocks (grey bars) for all PCIL lines carrying
 the target region on SNP_Chr03_79037855. The red line marks the exact
 variant position.](figures/pcil_positive_plot-1.png)
@@ -934,6 +944,10 @@ variant position.
 \
 `best_line_plots`` ``<-`` `[`plot_pcil_best_lines`](https://awkena.github.io/panGenomeBreedr/reference/plot_pcil_best_lines.md)`(``pcil_positive_result ``=`` ``pcil_pos_pcv``, pcil_data ``=`` ``pcil_data``)`\
 [`print`](https://rdrr.io/r/base/print.html)`(``best_line_plots``[[``"SNP_Chr03_79037855"``]``]``)`
+
+best_line_plots <- plot_pcil_best_lines(pcil_positive_result = pcil_pos_pcv, pcil_data = pcil_data)
+print(best_line_plots[["SNP_Chr03_79037855"]])
+```
 
 ![Fig. 4. Genome-wide introgression pattern for the top-ranked PCIL
 positive lines. The rank-1 candidate is highlighted in blue; a clean
@@ -1028,44 +1042,46 @@ Table 13:
 
 Table 13: Filtered HIGH impact variants for marker development. {.table}
 
-\
-`# Example to design a KASP marker on a HIGH impact Deletion variant`\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-`path`` ``<-`` `[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)`` ``# (default directory for saving alignment outputs)`\
-\
-`# Path to import sorghum genome sequence for Chromosome 5`\
-`path1`` ``<-`` ``"https://raw.githubusercontent.com/awkena/panGB/main/Chr05.fa.gz"`\
-\
-`# KASP marker design for variant ID: INDEL_Chr05_75106156 in Table 13`\
-`lgs1`` ``<-`` `[`kasp_marker_design`](https://awkena.github.io/panGenomeBreedr/reference/kasp_marker_design.md)`(``gt_df ``=`` ``geno_high_filtered``,`\
-`                           variant_id_col ``=`` ``'variant_id'``,`\
-`                           chrom_col ``=`` ``'chrom'``,`\
-`                           pos_col ``=`` ``'pos'``,`\
-`                           ref_al_col ``=`` ``'ref'``,`\
-`                           alt_al_col ``=`` ``'alt'``,`\
-`                           genome_file ``=`` ``path1``,`\
-`                           geno_start ``=`` ``11``,`\
-`                           marker_ID ``=`` ``"INDEL_Chr05_75106156"``,`\
-`                           chr ``=`` ``"Chr05"``,`\
-`                           save_alignment ``=`` ``TRUE``,`\
-`                           plot_file ``=`` ``path``,`\
-`                           region_name ``=`` ``"lgs1"``)`\
-\
-`# Create the Intertek-formatted table.`\
-`intertek_table`` ``<-`` `[`make_intertek_table`](https://awkena.github.io/panGenomeBreedr/reference/make_intertek_table.md)`(`\
-`  marker_data ``=`` ``lgs1``,`\
-`  genome_version ``=`` ``"Sbv5.1"``,`\
-`  region_name ``=`` ``"lgs1"``,`\
-`  trait ``=`` ``"Stay-green"``,`\
-`  owner ``=`` ``"Green Evolution"`\
-`)`\
-\
-\
-`# View marker alignment output from temp folder`\
-`path3`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``path``, `[`list.files`](https://rdrr.io/r/base/list.files.html)`(``path ``=`` ``path``, ``"alignment_"``)``)`\
-[`system`](https://rdrr.io/r/base/system.html)`(`[`paste0`](https://rdrr.io/r/base/paste.html)`(``'open "'``, ``path3``, ``'"'``)``)`` ``# Open PDF file from R`\
-\
-[`on.exit`](https://rdrr.io/r/base/on.exit.html)`(`[`unlink`](https://rdrr.io/r/base/unlink.html)`(``path``)``)`` ``# Clear the temp directory on exit`
+``` r
+
+# Example to design a KASP marker on a HIGH impact Deletion variant
+library(panGenomeBreedr)
+path <- tempdir() # (default directory for saving alignment outputs)
+
+# Path to import sorghum genome sequence for Chromosome 5
+path1 <- "https://raw.githubusercontent.com/awkena/panGB/main/Chr05.fa.gz"
+
+# KASP marker design for variant ID: INDEL_Chr05_75106156 in Table 13
+lgs1 <- kasp_marker_design(gt_df = geno_high_filtered,
+                           variant_id_col = 'variant_id',
+                           chrom_col = 'chrom',
+                           pos_col = 'pos',
+                           ref_al_col = 'ref',
+                           alt_al_col = 'alt',
+                           genome_file = path1,
+                           geno_start = 11,
+                           marker_ID = "INDEL_Chr05_75106156",
+                           chr = "Chr05",
+                           save_alignment = TRUE,
+                           plot_file = path,
+                           region_name = "lgs1")
+
+# Create the Intertek-formatted table.
+intertek_table <- make_intertek_table(
+  marker_data = lgs1,
+  genome_version = "Sbv5.1",
+  region_name = "lgs1",
+  trait = "Stay-green",
+  owner = "Green Evolution"
+)
+
+
+# View marker alignment output from temp folder
+path3 <- file.path(path, list.files(path = path, "alignment_"))
+system(paste0('open "', path3, '"')) # Open PDF file from R
+
+on.exit(unlink(path)) # Clear the temp directory on exit
+```
 
 The
 [`kasp_marker_design()`](https://awkena.github.io/panGenomeBreedr/reference/kasp_marker_design.md)
@@ -1171,19 +1187,21 @@ The function returns a list with two summary tables (`marker_summary`
 and `plate_summary`) and three ggplot objects that can be accessed
 individually:
 
-\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-`call_rates`` ``<-`` `[`kasp_call_rate`](https://awkena.github.io/panGenomeBreedr/reference/kasp_call_rate.md)`(``x ``=`` ``kasp_dat``,`\
-`                             snp_id ``=`` ``'SNPID'``,`\
-`                             plate_id ``=`` ``'MasterPlate'``,`\
-`                             geno_call ``=`` ``'Call'``,`\
-`                             blank ``=`` ``'NTC'``,`\
-`                             no_call ``=`` ``'?'``,`\
-`                             uncallable ``=`` ``'Uncallable'``,`\
-`                             threshold ``=`` ``0.95``)`\
-\
-`# Overall call rate per marker`\
-`call_rates``$``marker_call_rate`
+``` r
+
+library(panGenomeBreedr)
+call_rates <- kasp_call_rate(x = kasp_dat,
+                             snp_id = 'SNPID',
+                             plate_id = 'MasterPlate',
+                             geno_call = 'Call',
+                             blank = 'NTC',
+                             no_call = '?',
+                             uncallable = 'Uncallable',
+                             threshold = 0.95)
+
+# Overall call rate per marker
+call_rates$marker_call_rate
+```
 
 ![Fig. 7. Call rate of each KASP marker with its 95% confidence
 interval. Open circles show the call rate on each master
@@ -1192,9 +1210,11 @@ plate.](figures/call_rate-1.png)
 Fig. 7. Call rate of each KASP marker with its 95% confidence interval.
 Open circles show the call rate on each master plate.
 
-\
-`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(``call_rates``$``marker_summary``, digits ``=`` ``3``,`\
-`             caption ``=`` ``'Table 15: Call rate summary for each KASP marker.'``)`
+``` r
+
+knitr::kable(call_rates$marker_summary, digits = 3,
+             caption = 'Table 15: Call rate summary for each KASP marker.')
+```
 
 | SNPID | called | no_call | uncallable | other | n_wells | call_rate | ci_lower | ci_upper | pass |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|:---|
@@ -1204,10 +1224,13 @@ Open circles show the call rate on each master plate.
 | snpSB00804 | 184 | 4 | 0 | 0 | 188 | 0.979 | 0.947 | 0.992 | TRUE |
 
 Table 15: Call rate summary for each KASP marker. {.table
-style="width:99%;"}
+style="width:100%;"}
 
 \
 `call_rates``$``no_call_reason`
+
+call_rates$no_call_reason
+```
 
 ![Fig. 8. Reasons why wells were not called for each
 marker.](figures/no_call_reason-1.png)
@@ -1234,21 +1257,23 @@ accomplished using the
 [`kasp_color()`](https://awkena.github.io/panGenomeBreedr/reference/kasp_color.md)
 function in `panGB` as shown in the code snippet below:
 
-\
-`# Assign KASP fluorescence colors using the kasp_color() function`\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-`# Create a subset variable called plates: masterplate x snpid`\
-`  ``kasp_dat``$``plates`` ``<-`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``kasp_dat``$``MasterPlate``, ``'_'``,`\
-`                                 ``kasp_dat``$``SNPID``)`\
-`dat1`` ``<-`` `[`kasp_color`](https://awkena.github.io/panGenomeBreedr/reference/kasp_color.md)`(``x ``=`` ``kasp_dat``,`\
-`                    subset ``=`` ``'plates'``,`\
-`                    sep ``=`` ``':'``,`\
-`                    geno_call ``=`` ``'Call'``,`\
-`                    uncallable ``=`` ``'Uncallable'``,`\
-`                    unused ``=`` ``'?'``,`\
-`                    blank ``=`` ``'NTC'``,`\
-`                   assign_cols ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``FAM ``=`` ``"blue"``, HEX ``=`` ``"gold"`` , `\
-`                                   het ``=`` ``"forestgreen"``)``)`
+``` r
+
+# Assign KASP fluorescence colors using the kasp_color() function
+library(panGenomeBreedr)
+# Create a subset variable called plates: masterplate x snpid
+  kasp_dat$plates <- paste0(kasp_dat$MasterPlate, '_',
+                                 kasp_dat$SNPID)
+dat1 <- kasp_color(x = kasp_dat,
+                    subset = 'plates',
+                    sep = ':',
+                    geno_call = 'Call',
+                    uncallable = 'Uncallable',
+                    unused = '?',
+                    blank = 'NTC',
+                   assign_cols = c(FAM = "blue", HEX = "gold" , 
+                                   het = "forestgreen"))
+```
 
 The
 [`kasp_color()`](https://awkena.github.io/panGenomeBreedr/reference/kasp_color.md)
@@ -1293,18 +1318,20 @@ and
 in `panGB` can be used to make the cluster plots for each plate and KASP
 marker as shown below:
 
-\
-`# KASP QC plot for Plate 05`\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-[`kasp_qc_ggplot2`](https://awkena.github.io/panGenomeBreedr/reference/kasp_qc_ggplot2.md)`(``x ``=`` ``dat1``[``5``]``,`\
-`                    pdf ``=`` ``FALSE``,`\
-`                    Group_id ``=`` ``NULL``,`\
-`                    scale ``=`` ``TRUE``,`\
-`                    expand_axis ``=`` ``0.6``,`\
-`                    alpha ``=`` ``0.9``,`\
-`                    legend.pos.x ``=`` ``0.6``,`\
-`                    legend.pos.y ``=`` ``0.75``)`\
-`` #> $`SE-24-1088_P01_d1_snpSB00804` ``
+``` r
+
+# KASP QC plot for Plate 05
+library(panGenomeBreedr)
+kasp_qc_ggplot2(x = dat1[5],
+                    pdf = FALSE,
+                    Group_id = NULL,
+                    scale = TRUE,
+                    expand_axis = 0.6,
+                    alpha = 0.9,
+                    legend.pos.x = 0.6,
+                    legend.pos.y = 0.75)
+#> $`SE-24-1088_P01_d1_snpSB00804`
+```
 
 ![Fig. 10. Cluster plot for Plate 5 using FAM and HEX colors for
 grouping observed genotypes.](figures/plate_05_qc_1-1.png)
@@ -1312,21 +1339,23 @@ grouping observed genotypes.](figures/plate_05_qc_1-1.png)
 Fig. 10. Cluster plot for Plate 5 using FAM and HEX colors for grouping
 observed genotypes.
 
-\
-`# KASP QC plot for Plate 05`\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-` `[`kasp_qc_ggplot2`](https://awkena.github.io/panGenomeBreedr/reference/kasp_qc_ggplot2.md)`(``x ``=`` ``dat1``[``5``]``,`\
-`                  pdf ``=`` ``FALSE``,`\
-`                  Group_id ``=`` ``'Group'``,`\
-`                  Group_unknown ``=`` ``'?'``,`\
-`                  scale ``=`` ``TRUE``,`\
-`                  pred_cols ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``'Blank'`` ``=`` ``'black'``, ``'False'`` ``=`` ``'firebrick3'``,`\
-`                              ``'True'`` ``=`` ``'cornflowerblue'``, ``'Unverified'`` ``=`` ``'beige'``)``,`\
-`                  expand_axis ``=`` ``0.6``,`\
-`                  alpha ``=`` ``0.9``,`\
-`                  legend.pos.x ``=`` ``0.6``,`\
-`                  legend.pos.y ``=`` ``0.75``)`\
-`` #> $`SE-24-1088_P01_d1_snpSB00804` ``
+``` r
+
+# KASP QC plot for Plate 05
+library(panGenomeBreedr)
+ kasp_qc_ggplot2(x = dat1[5],
+                  pdf = FALSE,
+                  Group_id = 'Group',
+                  Group_unknown = '?',
+                  scale = TRUE,
+                  pred_cols = c('Blank' = 'black', 'False' = 'firebrick3',
+                              'True' = 'cornflowerblue', 'Unverified' = 'beige'),
+                  expand_axis = 0.6,
+                  alpha = 0.9,
+                  legend.pos.x = 0.6,
+                  legend.pos.y = 0.75)
+#> $`SE-24-1088_P01_d1_snpSB00804`
+```
 
 ![Fig. 11. Cluster plot for Plate 5 with an overlay of predictions for
 positive controls.](figures/plate_05_qc_2-1.png)
@@ -1405,22 +1434,24 @@ function can be visualized as bar plots using the
 [`pred_summary_plot()`](https://awkena.github.io/panGenomeBreedr/reference/pred_summary_plot.md)
 function as shown in the code snippet below:
 
-\
-`# Get prediction summary for snp:snpSB00804`\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-`my_sum`` ``<-`` ``my_sum``$``summ`\
-`my_sum`` ``<-`` ``my_sum``[``my_sum``$``snp_id`` ``==`` ``'snpSB00804'``,``]`\
-\
-` `[`pred_summary_plot`](https://awkena.github.io/panGenomeBreedr/reference/pred_summary_plot.md)`(``x ``=`` ``my_sum``,`\
-`                    pdf ``=`` ``FALSE``,`\
-`                    pred_cols ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``'false'`` ``=`` ``'firebrick3'``, ``'true'`` ``=`` ``'cornflowerblue'``,`\
-`                                  ``'unverified'`` ``=`` ``'beige'``)``,`\
-`                    alpha ``=`` ``1``,`\
-`                    text_size ``=`` ``12``,`\
-`                    width ``=`` ``6``,`\
-`                    height ``=`` ``6``,`\
-`                    angle ``=`` ``45``)`\
-`#> $snpSB00804`
+``` r
+
+# Get prediction summary for snp:snpSB00804
+library(panGenomeBreedr)
+my_sum <- my_sum$summ
+my_sum <- my_sum[my_sum$snp_id == 'snpSB00804',]
+
+ pred_summary_plot(x = my_sum,
+                    pdf = FALSE,
+                    pred_cols = c('false' = 'firebrick3', 'true' = 'cornflowerblue',
+                                  'unverified' = 'beige'),
+                    alpha = 1,
+                    text_size = 12,
+                    width = 6,
+                    height = 6,
+                    angle = 45)
+#> $snpSB00804
+```
 
 ![Fig. 12. Match/Mismatch rate of predictions for snp:
 snpSB00804.](figures/barplot-1.png)
@@ -1480,18 +1511,20 @@ as rows. It comes with some meta data about the samples. Marker names
 are informative: chromosome number and position coordinates are embedded
 in the marker names (`Eg. S1_778962: chr = 1, pos = 779862`).
 
-\
-\
-`# Set path to the directory where your data is located`\
-`path1`` ``<-``  `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata"``, ``"agriplex_dat.csv"``,`\
-`                       package ``=`` ``"panGenomeBreedr"``,`\
-`                      mustWork ``=`` ``TRUE``)`\
-\
-`# Import raw Agriplex data file`\
-`geno`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(``file ``=`` ``path1``, header ``=`` ``TRUE``, colClasses ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"character"``)``)`` ``# genotype calls`\
-\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`knitr`](https://yihui.org/knitr/)`)`\
-`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(``geno``[``1``:``6``, ``1``:``10``]``, caption ``=`` ``'Table 17: Agriplex data format'``, format ``=`` ``'html'``, booktabs ``=`` ``TRUE``)`
+``` r
+
+
+# Set path to the directory where your data is located
+path1 <-  system.file("extdata", "agriplex_dat.csv",
+                       package = "panGenomeBreedr",
+                      mustWork = TRUE)
+
+# Import raw Agriplex data file
+geno <- read.csv(file = path1, header = TRUE, colClasses = c("character")) # genotype calls
+
+library(knitr)
+knitr::kable(geno[1:6, 1:10], caption = 'Table 17: Agriplex data format', format = 'html', booktabs = TRUE)
+```
 
 | Plate.name | Well | Sample_ID | Batch | Genotype | Status | S1_778962 | S1_1019896 | S1_1613105 | S1_1954298 |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
@@ -1567,22 +1600,24 @@ format is done as follows:
 
 Table 18: Map file for the imported Agriplex data. {.table}
 
-\
-`# Process genotype data to re-order SNPs based on chromosome and positions`\
-`stg5`` ``<-`` `[`proc_kasp`](https://awkena.github.io/panGenomeBreedr/reference/proc_kasp.md)`(``x ``=`` ``stg5``,`\
-`                  kasp_map ``=`` ``map_file``,`\
-`                  map_snp_id ``=`` ``"snpid"``,`\
-`                  sample_id ``=`` ``"Genotype"``,`\
-`                  marker_start ``=`` ``1``,`\
-`                  chr ``=`` ``'chr'``,`\
-`                  chr_pos ``=`` ``'pos'``)`\
-\
-`# Convert to numeric format for plotting`\
-`num_geno`` ``<-`` `[`kasp_numeric`](https://awkena.github.io/panGenomeBreedr/reference/kasp_numeric.md)`(``x ``=`` ``stg5``,`\
-`                         rp_row ``=`` ``1``,`\
-`                         dp_row ``=`` ``3``,`\
-`                         sep ``=`` ``' / '``,`\
-`                         data_type ``=`` ``'agriplex'``)`
+``` r
+
+# Process genotype data to re-order SNPs based on chromosome and positions
+stg5 <- proc_kasp(x = stg5,
+                  kasp_map = map_file,
+                  map_snp_id = "snpid",
+                  sample_id = "Genotype",
+                  marker_start = 1,
+                  chr = 'chr',
+                  chr_pos = 'pos')
+
+# Convert to numeric format for plotting
+num_geno <- kasp_numeric(x = stg5,
+                         rp_row = 1,
+                         dp_row = 3,
+                         sep = ' / ',
+                         data_type = 'agriplex')
+```
 
 |  | S1_402592 | S1_778962 | S1_825853 | S1_1218846 | S1_1613105 | S1_1727150 | S1_1954298 | S1_1985365 |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1602,22 +1637,24 @@ All is now set to generate the heatmap (Figure 14) using the
 [`cross_qc_heatmap()`](https://awkena.github.io/panGenomeBreedr/reference/cross_qc_heatmap.md)
 function, as shown in the code snippet below:
 
-\
-\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`panGenomeBreedr`](https://awkena.github.io/panGenomeBreedr/)`)`\
-`# Create a heatmap that compares the parents to progenies`\
-[`cross_qc_heatmap`](https://awkena.github.io/panGenomeBreedr/reference/cross_qc_heatmap.md)`(``x ``=`` ``num_geno``,`\
-`                map_file ``=`` ``map_file``,`\
-`                snp_ids ``=`` ``'snpid'``,`\
-`                chr ``=`` ``'chr'``,`\
-`                chr_pos ``=`` ``'pos'``,`\
-`                parents ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"BTx623a"``, ``"BTx642a"``)``,`\
-`                pdf ``=`` ``FALSE``,`\
-`                filename ``=`` ``'background_heatmap'``,`\
-`                legend_title ``=`` ``'stg5_NILs'``,`\
-`                alpha ``=`` ``0.9``,`\
-`                text_size ``=`` ``15``)`\
-`#> $Batch1`
+``` r
+
+
+library(panGenomeBreedr)
+# Create a heatmap that compares the parents to progenies
+cross_qc_heatmap(x = num_geno,
+                map_file = map_file,
+                snp_ids = 'snpid',
+                chr = 'chr',
+                chr_pos = 'pos',
+                parents = c("BTx623a", "BTx642a"),
+                pdf = FALSE,
+                filename = 'background_heatmap',
+                legend_title = 'stg5_NILs',
+                alpha = 0.9,
+                text_size = 15)
+#> $Batch1
+```
 
 ![Fig. 14. A heatmap that compares the genetic background of parents and
 stg5 NIL progenies across all markers.](figures/heatmap1-1.png)
@@ -1647,30 +1684,32 @@ can use the `trait_pos` argument of
 to generate a heatmap (Figure 15) with an annotation of the position of
 the *stg5* locus on Chr 1, as shown below:
 
-\
-\
-`###########################################################################`\
-`# Subset data for the first 20 markers on Chr 1`\
-`stg5_ch1`` ``<-`` ``num_geno``[``, ``map_file``$``chr`` ``==`` ``1``]``[``,``1``:``20``]`` `\
-\
-`# Get the map file for subset data`\
-`stg5_ch1_map`` ``<-`` `[`parse_marker_ns`](https://awkena.github.io/panGenomeBreedr/reference/parse_marker_ns.md)`(`[`colnames`](https://rdrr.io/r/base/colnames.html)`(``stg5_ch1``)``)`\
-\
-`# Annotate a heatmap to show the stg5 locus on Chr 1`\
-`# The locus is between positions 1e6 - 1.4 Mbp on Chr 1`\
-[`cross_qc_heatmap`](https://awkena.github.io/panGenomeBreedr/reference/cross_qc_heatmap.md)`(``x ``=`` ``stg5_ch1``,`\
-`                  map_file ``=`` ``stg5_ch1_map``,`\
-`                  snp_ids ``=`` ``'snpid'``,`\
-`                  chr ``=`` ``'chr'``,`\
-`                  chr_pos ``=`` ``'pos'``,`\
-`                  parents ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"BTx623a"``, ``"BTx642a"``)``,`\
-`                  trait_pos ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``stg5 ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``chr ``=`` ``1``, start ``=`` ``1e6``, end ``=`` ``1.4e6``)``)``,`\
-`                  text_scale_fct ``=`` ``0.18``,`\
-`                  pdf ``=`` ``FALSE``,`\
-`                  legend_title ``=`` ``'Stg5_NILs'``,`\
-`                  alpha ``=`` ``0.9``,`\
-`                  text_size ``=`` ``15``)`\
-`#> $Batch1`
+``` r
+
+
+###########################################################################
+# Subset data for the first 20 markers on Chr 1
+stg5_ch1 <- num_geno[, map_file$chr == 1][,1:20] 
+
+# Get the map file for subset data
+stg5_ch1_map <- parse_marker_ns(colnames(stg5_ch1))
+
+# Annotate a heatmap to show the stg5 locus on Chr 1
+# The locus is between positions 1e6 - 1.4 Mbp on Chr 1
+cross_qc_heatmap(x = stg5_ch1,
+                  map_file = stg5_ch1_map,
+                  snp_ids = 'snpid',
+                  chr = 'chr',
+                  chr_pos = 'pos',
+                  parents = c("BTx623a", "BTx642a"),
+                  trait_pos = list(stg5 = c(chr = 1, start = 1e6, end = 1.4e6)),
+                  text_scale_fct = 0.18,
+                  pdf = FALSE,
+                  legend_title = 'Stg5_NILs',
+                  alpha = 0.9,
+                  text_size = 15)
+#> $Batch1
+```
 
 ![Fig. 15. Heatmap annotation of the stg5 locus on Chr
 1.](figures/heatmap2-1.png)
@@ -1718,28 +1757,30 @@ plot.
 We can compute and visualize the observed RPP values for the *stg5* NILs
 across all polymorphic loci as shown in the code snippet below:
 
-\
-\
-`# Calculate weighted RPP`\
-`rpp`` ``<-`` `[`calc_rpp_bc`](https://awkena.github.io/panGenomeBreedr/reference/calc_rpp_bc.md)`(``x ``=`` ``num_geno``,`\
-`                   map_file ``=`` ``map_file``,`\
-`                   map_chr ``=`` ``'chr'``,`\
-`                   map_pos ``=`` ``'pos'``,`\
-`                   map_snp_ids ``=`` ``'snpid'``,`\
-`                   rp ``=`` ``1``,`\
-`                   rp_num_code ``=`` ``1``,`\
-`                   na_code ``=`` ``-``5``,`\
-`                   weighted ``=`` ``TRUE``)`\
-\
-`# Generate bar plot for RPP values`\
-[`rpp_barplot`](https://awkena.github.io/panGenomeBreedr/reference/rpp_barplot.md)`(``rpp_df ``=`` ``rpp``,`\
-`            rpp_threshold ``=`` ``0.93``,`\
-`            text_size ``=`` ``18``,`\
-`            text_scale_fct ``=`` ``0.1``,`\
-`            alpha ``=`` ``0.9``,`\
-`            bar_width ``=`` ``0.5``,`\
-`            aspect_ratio ``=`` ``0.5``,`\
-`            pdf ``=`` ``FALSE``)`
+``` r
+
+
+# Calculate weighted RPP
+rpp <- calc_rpp_bc(x = num_geno,
+                   map_file = map_file,
+                   map_chr = 'chr',
+                   map_pos = 'pos',
+                   map_snp_ids = 'snpid',
+                   rp = 1,
+                   rp_num_code = 1,
+                   na_code = -5,
+                   weighted = TRUE)
+
+# Generate bar plot for RPP values
+rpp_barplot(rpp_df = rpp,
+            rpp_threshold = 0.93,
+            text_size = 18,
+            text_scale_fct = 0.1,
+            alpha = 0.9,
+            bar_width = 0.5,
+            aspect_ratio = 0.5,
+            pdf = FALSE)
+```
 
 ![Fig. 16. Computed RPP values for the stg5
 NILs.](figures/barplot_rpp1-1.png)
@@ -1924,45 +1965,47 @@ users to quickly determine:
 - **Left bar plot:** shows how many lines have the favorable allele for
   each individual target locus.
 
-\
-`# Make an Upset plot and overlay with trait loci names`\
-`metadata`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``sets ``=`` ``marker_info``$``qtl_markers``,`\
-`                      locus ``=`` ``marker_info``$``locus_name``)`\
-\
-`nl`` ``<-`` `[`ncol`](https://rdrr.io/r/base/nrow.html)`(``foreground_matrix``)`` ``# Number of markers`\
-\
-`UpSetR``::`[`upset`](https://rdrr.io/pkg/UpSetR/man/upset.html)`(``foreground_matrix``,`\
-`              nsets ``=`` ``nl``,`\
-`              mainbar.y.label ``=`` ``"Locus Intersection Size"``,`\
-`              sets.x.label ``=`` ``"Locus Size"``,`\
-`              text.scale ``=`` ``1.2``,`\
-`              set.metadata ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``data ``=`` ``metadata``,`\
-`                          plots ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`[`list`](https://rdrr.io/r/base/list.html)`(``type ``=`` ``'text'``, `\
-`                                            assign ``=`` ``8``,`\
-`                                            column ``=`` ``'locus'``,`\
-`                                            colors ``=`` `[`rep`](https://rdrr.io/r/base/rep.html)`(``'firebrick2'``, ``nl``)``)``)``)``)`\
-`` #> Warning: `aes_string()` was deprecated in ggplot2 3.0.0. ``\
-`#> ``ℹ```  Please use tidy evaluation idioms with `aes()`. ``\
-`#> ``ℹ```  See also `vignette("ggplot2-in-packages")` for more information. ``\
-`#> ``ℹ`` The deprecated feature was likely used in the ``UpSetR`` package.`\
-`#>   Please report the issue at ``<https://github.com/hms-dbmi/UpSetR/issues>``.`\
-`#> ``This warning is displayed once per session.`\
-`#> ``` Call `lifecycle::last_lifecycle_warnings()` to see where this warning was ``\
-`#> ``generated.`\
-`` #> Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0. ``\
-`#> ``ℹ```  Please use `linewidth` instead. ``\
-`#> ``ℹ`` The deprecated feature was likely used in the ``UpSetR`` package.`\
-`#>   Please report the issue at ``<https://github.com/hms-dbmi/UpSetR/issues>``.`\
-`#> ``This warning is displayed once per session.`\
-`#> ``` Call `lifecycle::last_lifecycle_warnings()` to see where this warning was ``\
-`#> ``generated.`\
-`` #> Warning: The `size` argument of `element_line()` is deprecated as of ggplot2 3.4.0. ``\
-`#> ``ℹ```  Please use the `linewidth` argument instead. ``\
-`#> ``ℹ`` The deprecated feature was likely used in the ``UpSetR`` package.`\
-`#>   Please report the issue at ``<https://github.com/hms-dbmi/UpSetR/issues>``.`\
-`#> ``This warning is displayed once per session.`\
-`#> ``` Call `lifecycle::last_lifecycle_warnings()` to see where this warning was ``\
-`#> ``generated.`
+``` r
+
+# Make an Upset plot and overlay with trait loci names
+metadata <- data.frame(sets = marker_info$qtl_markers,
+                      locus = marker_info$locus_name)
+
+nl <- ncol(foreground_matrix) # Number of markers
+
+UpSetR::upset(foreground_matrix,
+              nsets = nl,
+              mainbar.y.label = "Locus Intersection Size",
+              sets.x.label = "Locus Size",
+              text.scale = 1.2,
+              set.metadata = list(data = metadata,
+                          plots = list(list(type = 'text', 
+                                            assign = 8,
+                                            column = 'locus',
+                                            colors = rep('firebrick2', nl)))))
+#> Warning: `aes_string()` was deprecated in ggplot2 3.0.0.
+#> ℹ Please use tidy evaluation idioms with `aes()`.
+#> ℹ See also `vignette("ggplot2-in-packages")` for more information.
+#> ℹ The deprecated feature was likely used in the UpSetR package.
+#>   Please report the issue at <https://github.com/hms-dbmi/UpSetR/issues>.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
+#> Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.
+#> ℹ Please use `linewidth` instead.
+#> ℹ The deprecated feature was likely used in the UpSetR package.
+#>   Please report the issue at <https://github.com/hms-dbmi/UpSetR/issues>.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
+#> Warning: The `size` argument of `element_line()` is deprecated as of ggplot2 3.4.0.
+#> ℹ Please use the `linewidth` argument instead.
+#> ℹ The deprecated feature was likely used in the UpSetR package.
+#>   Please report the issue at <https://github.com/hms-dbmi/UpSetR/issues>.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
+```
 
 ![Fig. 17. Visualizing the co-occurrence of favorable alleles across
 lines.](figures/upset_plot1-1.png)
